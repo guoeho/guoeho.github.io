@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="736" height="610" viewBox="0 0 736 610" role="img" aria-labelledby="title desc">
+  <title id="title">WG0 沿 K 维配对读取 A 和 B</title>
+  <desc id="desc">A 的列和 B 的行分别按 32 个元素一段切成 48 段。以 t = 12 为例，蓝色条带对应 K 索引 384 到 415。两个子块相乘，累加到同一个 128 × 256 输出块 C_tile。</desc>
+  <style>
+    text { font: 14px ui-monospace, "SFMono-Regular", Consolas, monospace; fill: #34495b; text-anchor: middle }
+    .head { font: 600 17px ui-monospace, "SFMono-Regular", Consolas, monospace; fill: #172d41 }
+    .bold { font-weight: 600 }
+    .blue { fill: #145c9b }
+    .green { fill: #006e60 }
+    .start { text-anchor: start }
+    .end { text-anchor: end }
+    .memory { fill: #e1effc; stroke: #7cadd8 }
+    .local { fill: #e0f3ee; stroke: #73b6a7 }
+    .unit { fill: #f4f7fa; stroke: #b6c5d1 }
+    .axis-label { font-weight: 600; stroke: #fcfdff; stroke-width: 8; paint-order: stroke }
+  </style>
+  <rect width="736" height="610" fill="#fff"/>
+  <rect x="10" y="10" width="716" height="590" rx="9" fill="#fcfdff" stroke="#b6c5d1"/>
+  <defs>
+    <pattern id="cols" width="8" height="64" patternUnits="userSpaceOnUse">
+      <path d="M0 0V64" stroke="#b6c5d1" stroke-width="1.5"/>
+    </pattern>
+    <pattern id="rows" width="128" height="8" patternUnits="userSpaceOnUse">
+      <path d="M0 0H128" stroke="#b6c5d1" stroke-width="1.5"/>
+    </pattern>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path fill="#597289" d="M0 0 7 3.5 0 7Z"/>
+    </marker>
+  </defs>
+  <text x="30" y="39" class="head start">WG0 · K-loop</text>
+  <text x="706" y="39" class="end">K = 1536 · BK = 32 · 48 轮</text>
+  <path d="M30 54H706" stroke="#cfdae3"/>
+  <text x="264" y="92" class="head">第 t 轮取出一对输入子块</text>
+  <text x="264" y="120">t = 12 时，A 的列和 B 的行都取 [384, 416)</text>
+  <rect x="42" y="146" width="444" height="172" rx="6" fill="white" stroke="#b6c5d1"/>
+  <g class="memory">
+    <rect x="87" y="196" width="16" height="64"/>
+    <rect x="158" y="220" width="128" height="16"/>
+  </g>
+  <rect x="338" y="196" width="128" height="64" class="local"/>
+  <text x="95" y="180" class="bold blue">A_t</text>
+  <text x="222" y="180" class="bold blue">B_t</text>
+  <text x="402" y="180" class="bold green">C_tile</text>
+  <text x="131" y="234" class="head">×</text>
+  <text x="312" y="234" class="head">→</text>
+  <text x="402" y="233" class="bold green">累加</text>
+  <text x="95" y="291" class="blue">128 × 32</text>
+  <text x="222" y="291" class="blue">32 × 256</text>
+  <text x="402" y="291" class="green">128 × 256</text>
+  <text x="264" y="368" class="bold">48 轮都更新同一个输出块</text>
+  <text x="264" y="394">C_tile ← C_tile + A_t × B_t</text>
+  <!-- Matrix dimensions below share a scale of 4 elements per pixel. -->
+  <g transform="translate(72 488)">
+    <rect width="384" height="64" class="unit"/>
+    <rect width="384" height="64" fill="url(#cols)"/>
+    <rect x="96" width="8" height="64" fill="#256ca8"/>
+  </g>
+  <g transform="translate(544 72)">
+    <rect width="128" height="384" class="unit"/>
+    <rect width="128" height="384" fill="url(#rows)"/>
+    <rect y="96" width="128" height="8" fill="#256ca8"/>
+  </g>
+  <path d="M72 578H456" stroke="#597289" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M698 72V456" fill="none" stroke="#597289" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="264" y="583" class="axis-label">K</text>
+  <text x="698" y="269" class="axis-label">K</text>
+  <text x="76" y="470">0</text>
+  <text x="172" y="470" class="bold blue">12</text>
+  <text x="452" y="470">47</text>
+  <text x="521" y="81">0</text>
+  <text x="521" y="177" class="bold blue">12</text>
+  <text x="521" y="457">47</text>
+  <path d="M172 478V488M534 172H544" stroke="#256ca8" stroke-width="1.5"/>
+  <rect x="544" y="488" width="128" height="64" class="local"/>
+  <text x="608" y="526" class="head green">C_tile</text>
+  <path d="M608 461V482" stroke="#597289" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M466 520H533" stroke="#597289" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="264" y="470" class="bold">A[0:128, 0:1536]</text>
+  <text x="608" y="584" class="bold">C[0:128, 0:256]</text>
+  <text transform="translate(526 264) rotate(-90)" class="bold">B[0:1536, 0:256]</text>
+</svg>

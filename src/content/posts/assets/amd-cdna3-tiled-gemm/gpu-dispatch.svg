@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="736" height="490" viewBox="0 0 736 490" role="img" aria-labelledby="title desc">
+  <title id="title">MI325X 的存储层次与 Workgroup 派发</title>
+  <desc id="desc">全局数据通过缓存与 304 个 CU 交换。每个 CU 有独立的 64 KiB LDS。本例在均衡满驻留时，每个 CU 驻留两组，768 组中有 608 组驻留、160 组等待。</desc>
+  <style>
+    text { font: 14px ui-monospace, "SFMono-Regular", Consolas, monospace; fill: #34495b; text-anchor: middle }
+    .head { font: 600 17px ui-monospace, "SFMono-Regular", Consolas, monospace; fill: #172d41 }
+    .bold { font-weight: 600 }
+    .blue { fill: #145c9b }
+    .green { fill: #006e60 }
+    .start { text-anchor: start }
+    .end { text-anchor: end }
+    .memory { fill: #e1effc; stroke: #7cadd8 }
+    .local { fill: #e0f3ee; stroke: #73b6a7 }
+    .unit { fill: #f4f7fa; stroke: #b6c5d1 }
+  </style>
+  <rect width="736" height="490" fill="#fff"/>
+  <rect x="10" y="10" width="716" height="470" rx="9" fill="#fcfdff" stroke="#b6c5d1"/>
+  <defs>
+    <marker id="data" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+      <path fill="#256ca8" d="M0 0 8 4 0 8Z"/>
+    </marker>
+    <marker id="dispatch" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path fill="#078573" d="M0 0 8 4 0 8Z"/>
+    </marker>
+    <g id="cu">
+      <path d="M75 194V230" stroke="#256ca8" stroke-width="1.7" marker-start="url(#data)" marker-end="url(#data)"/>
+      <rect y="232" width="150" height="112" rx="6" class="unit"/>
+      <rect x="9" y="269" width="132" height="30" rx="3" fill="white" stroke="#b6c5d1"/>
+      <text x="75" y="289" class="bold">LDS · 64 KiB</text>
+      <rect x="9" y="306" width="63" height="29" rx="3" class="local"/>
+      <rect x="78" y="306" width="63" height="29" rx="3" class="local"/>
+      <text x="40" y="326" class="bold green">WG</text>
+      <text x="110" y="326" class="bold green">WG</text>
+      <path d="M75 372V346" stroke="#078573" stroke-width="1.7" marker-end="url(#dispatch)"/>
+    </g>
+  </defs>
+  <text x="26" y="38" class="head start">MI325X</text>
+  <text x="710" y="38" class="end">304 个 CU · 每组计算一个 128 × 256 输出块</text>
+  <rect x="26" y="53" width="684" height="66" rx="5" class="memory"/>
+  <text x="368" y="79" class="head blue">HBM3E · 256 GiB</text>
+  <text x="146" y="103" class="blue">A[3072, 1536]</text>
+  <text x="368" y="103" class="blue">B[1536, 8192]</text>
+  <text x="590" y="103" class="blue">C[3072, 8192]</text>
+  <path d="M368 121V149" stroke="#256ca8" stroke-width="1.7" marker-start="url(#data)" marker-end="url(#data)"/>
+  <text x="382" y="140" class="blue start">数据读写</text>
+  <rect x="26" y="151" width="684" height="41" rx="5" class="memory"/>
+  <text x="368" y="177" class="head blue">L2 / Infinity Cache</text>
+  <use xlink:href="#cu" x="26"/>
+  <use xlink:href="#cu" x="186"/>
+  <use xlink:href="#cu" x="346"/>
+  <use xlink:href="#cu" x="560"/>
+  <text x="101" y="257" class="head">CU 0</text>
+  <text x="261" y="257" class="head">CU 1</text>
+  <text x="421" y="257" class="head">CU 2</text>
+  <text x="528" y="293" class="head">···</text>
+  <text x="635" y="257" class="head">CU 303</text>
+  <path d="M101 372H635M368 372V398" fill="none" stroke="#078573" stroke-width="1.7"/>
+  <text x="382" y="392" class="start green">硬件动态派发</text>
+  <rect x="26" y="399" width="541.5" height="43" rx="4" class="local"/>
+  <rect x="572" y="399" width="138" height="43" rx="4" class="unit"/>
+  <text x="297" y="426" class="bold green">驻留 608 组 · 304 CU × 2 WG</text>
+  <text x="641" y="426" class="bold">等待 160 组</text>
+  <text x="368" y="466">Grid · 24 × 32 = 768 个 Workgroup（本例满驻留时）</text>
+</svg>
