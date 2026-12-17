@@ -1,16 +1,12 @@
 version: 2
+# Keep security updates eligible, but skip routine version bump PRs.
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     groups:
-      minor-and-patch:
-        applies-to: version-updates
-        update-types:
-          - minor
-          - patch
       security:
         applies-to: security-updates
         patterns:
@@ -20,7 +16,4 @@ updates:
     directory: /
     schedule:
       interval: monthly
-    groups:
-      actions:
-        patterns:
-          - "*"
+    open-pull-requests-limit: 0
