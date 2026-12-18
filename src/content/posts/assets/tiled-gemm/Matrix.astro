@@ -10,10 +10,10 @@ interface Props {
 }
 const { name, p, q, t, element, symbol } = Astro.props;
 // For an unsliced K, one cell spans the entire contraction dimension.
-const rows = name === "B" && !t ? 1 : 3;
-const cols = name === "A" && !t ? 1 : 3;
-const row = name === "B" ? (t ?? 1) : p;
-const col = name === "A" ? (t ?? 1) : q;
+const rows = name === "B" && t === undefined ? 1 : 3;
+const cols = name === "A" && t === undefined ? 1 : 3;
+const row = name === "B" ? (t ?? 0) : p;
+const col = name === "A" ? (t ?? 0) : q;
 // Keep the i-th row and j-th column aligned with their intersection in C.
 const fineRows = name === "B" ? 9 : 3;
 const fineCols = name === "A" ? 9 : 5;
@@ -33,8 +33,8 @@ const fineCols = name === "A" ? 9 : 5;
     }
     {
       Array.from({ length: rows * cols }, (_, n) => {
-        const r = Math.floor(n / cols) + 1;
-        const c = (n % cols) + 1;
+        const r = Math.floor(n / cols);
+        const c = n % cols;
         const active = r === row && c === col;
         const strip = (name === "A" && r === p) || (name === "B" && c === q);
         return (

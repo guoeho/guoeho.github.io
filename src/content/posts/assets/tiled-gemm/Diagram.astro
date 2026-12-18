@@ -6,9 +6,8 @@ interface Props {
 }
 const { mode } = Astro.props;
 const output = mode === "output";
-const options = output
-  ? ["单个元素", "所在块", "右侧块", "下方块"]
-  : ["第一段", "第二段", "第三段"];
+const segments = [0, 1, 2];
+const options = output ? ["单个元素", "所在块", "右侧块", "下方块"] : segments;
 ---
 
 <figure class="gemm not-prose" data-pagefind-ignore>
@@ -17,17 +16,17 @@ const options = output
     {
       options.map((option, n) => {
         const element = output && n === 0;
-        const p = output && n === 3 ? 3 : 2;
-        const q = output && n === 2 ? 3 : 2;
-        const t = output ? undefined : n + 1;
-        const r = p === 2 ? "p" : "p+1";
-        const c = q === 2 ? "q" : "q+1";
+        const p = output && n === 3 ? 2 : 1;
+        const q = output && n === 2 ? 2 : 1;
+        const t = output ? undefined : segments[n];
+        const r = p === 1 ? "p" : "p+1";
+        const c = q === 1 ? "q" : "q+1";
         const symbols = {
-          A: t ? "A_{p\\," + t + "}" : "A_{" + r + "}",
-          B: t ? "B_{" + t + "\\,q}" : "B_{" + c + "}",
-          C: p === 2 && q === 2 ? "C_{p\\,q}" : "C_{" + r + "," + c + "}",
+          A: output ? "A_{" + r + "}" : "A_{p\\," + t + "}",
+          B: output ? "B_{" + c + "}" : "B_{" + t + "\\,q}",
+          C: p === 1 && q === 1 ? "C_{p\\,q}" : "C_{" + r + "," + c + "}",
         };
-        const depth = t ? "B_K" : "K";
+        const depth = output ? "K" : "B_K";
         const sizes = {
           A: "B_M \\times " + depth,
           B: depth + " \\times B_N",
@@ -42,7 +41,7 @@ const options = output
                 class="sr-only"
                 checked={n === 0}
               />
-              {option}
+              {output ? option : <Formula tex={"t=" + t} />}
             </label>
             <div class="panel">
               <div class="sizes">
@@ -86,7 +85,7 @@ const options = output
                   <span class="C">
                     <Formula tex={"c_{i\\,j}"} />
                   </span>
-                  <Formula tex={"= \\sum_{k=1}^{K}"} />
+                  <Formula tex={"= \\sum_{k=0}^{K-1}"} />
                   <span class="A">
                     <Formula tex={"a_{i\\,k}"} />
                   </span>
@@ -100,7 +99,7 @@ const options = output
                     <Formula tex={symbols.C} />
                   </span>
                   <Formula tex="=" />
-                  {!t ? (
+                  {output ? (
                     <Fragment>
                       <span class="A">
                         <Formula tex={symbols.A} />
@@ -111,9 +110,9 @@ const options = output
                       </span>
                     </Fragment>
                   ) : (
-                    [1, 2, 3].map(segment => (
+                    segments.map(segment => (
                       <Fragment>
-                        {segment > 1 && <Formula tex="+" />}
+                        {segment > 0 && <Formula tex="+" />}
                         <span class:list={["term", { current: segment === t }]}>
                           <Formula
                             tex={
