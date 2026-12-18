@@ -1,0 +1,10 @@
+---
+import { renderToString } from "katex";
+
+interface Props {
+  tex: string;
+}
+const { tex } = Astro.props;
+---
+
+<Fragment set:html={renderToString(tex)} />

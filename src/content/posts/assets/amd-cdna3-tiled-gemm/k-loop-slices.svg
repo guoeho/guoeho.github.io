@@ -75,7 +75,7 @@
   <text x="608" y="526" class="head green">C_tile</text>
   <path d="M608 461V482" stroke="#597289" stroke-width="1.5" marker-end="url(#arrow)"/>
   <path d="M466 520H533" stroke="#597289" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text x="264" y="470" class="bold">A[0:128, 0:1536]</text>
-  <text x="608" y="584" class="bold">C[0:128, 0:256]</text>
-  <text transform="translate(526 264) rotate(-90)" class="bold">B[0:1536, 0:256]</text>
+  <text x="264" y="470" class="bold">A 中对应的 128 行</text>
+  <text x="608" y="584" class="bold">128 × 256</text>
+  <text transform="translate(526 264) rotate(-90)" class="bold">B 中对应的 256 列</text>
 </svg>

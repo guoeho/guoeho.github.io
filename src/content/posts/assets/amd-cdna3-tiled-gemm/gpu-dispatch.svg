@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="736" height="490" viewBox="0 0 736 490" role="img" aria-labelledby="title desc">
   <title id="title">MI325X 的存储层次与 Workgroup 派发</title>
-  <desc id="desc">全局数据通过缓存与 304 个 CU 交换。每个 CU 有独立的 64 KiB LDS。本例在均衡满驻留时，每个 CU 驻留两组，768 组中有 608 组驻留、160 组等待。</desc>
+  <desc id="desc">304 个 CU 经缓存访问显存，每个 CU 有 64 KiB LDS。当每个 CU 同时驻留两个 Workgroup 时，768 个 Workgroup 中有 608 个驻留，160 个等待派发。</desc>
   <style>
     text { font: 14px ui-monospace, "SFMono-Regular", Consolas, monospace; fill: #34495b; text-anchor: middle }
     .head { font: 600 17px ui-monospace, "SFMono-Regular", Consolas, monospace; fill: #172d41 }
@@ -35,7 +35,7 @@
     </g>
   </defs>
   <text x="26" y="38" class="head start">MI325X</text>
-  <text x="710" y="38" class="end">304 个 CU · 每组计算一个 128 × 256 输出块</text>
+  <text x="710" y="38" class="end">304 个 CU · 每个 Workgroup 计算一个 128 × 256 的 Tile</text>
   <rect x="26" y="53" width="684" height="66" rx="5" class="memory"/>
   <text x="368" y="79" class="head blue">HBM3E · 256 GiB</text>
   <text x="146" y="103" class="blue">A[3072, 1536]</text>
@@ -58,7 +58,7 @@
   <text x="382" y="392" class="start green">硬件动态派发</text>
   <rect x="26" y="399" width="541.5" height="43" rx="4" class="local"/>
   <rect x="572" y="399" width="138" height="43" rx="4" class="unit"/>
-  <text x="297" y="426" class="bold green">驻留 608 组 · 304 CU × 2 WG</text>
-  <text x="641" y="426" class="bold">等待 160 组</text>
-  <text x="368" y="466">Grid · 24 × 32 = 768 个 Workgroup（本例满驻留时）</text>
+  <text x="297" y="426" class="bold green">608 个 Workgroup 驻留 · 304 CU × 2 WG</text>
+  <text x="641" y="426" class="bold">160 个等待派发</text>
+  <text x="368" y="466">Grid · 24 × 32 = 768 个 Workgroup（WG）</text>
 </svg>

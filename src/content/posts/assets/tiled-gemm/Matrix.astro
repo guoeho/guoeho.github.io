@@ -1,0 +1,157 @@
+---
+import Formula from "./Formula.astro";
+interface Props {
+  name: "A" | "B" | "C";
+  p: number;
+  q: number;
+  t?: number;
+  element: boolean;
+  symbol: string;
+}
+const { name, p, q, t, element, symbol } = Astro.props;
+// For an unsliced K, one cell spans the entire contraction dimension.
+const rows = name === "B" && !t ? 1 : 3;
+const cols = name === "A" && !t ? 1 : 3;
+const row = name === "B" ? (t ?? 1) : p;
+const col = name === "A" ? (t ?? 1) : q;
+// Keep the i-th row and j-th column aligned with their intersection in C.
+const fineRows = name === "B" ? 9 : 3;
+const fineCols = name === "A" ? 9 : 5;
+---
+
+<div class={`matrix ${name}`}>
+  <div class="name">{name}</div>
+  <div
+    class="blocks"
+    style={`grid-template: repeat(${rows},1fr) / repeat(${cols},1fr)`}
+  >
+    {name !== "B" && <span class="axis width">{name === "A" ? "K" : "N"}</span>}
+    {
+      name !== "C" && (
+        <span class="axis height">{name === "A" ? "M" : "K"}</span>
+      )
+    }
+    {
+      Array.from({ length: rows * cols }, (_, n) => {
+        const r = Math.floor(n / cols) + 1;
+        const c = (n % cols) + 1;
+        const active = r === row && c === col;
+        const strip = (name === "A" && r === p) || (name === "B" && c === q);
+        return (
+          <div class:list={["block", { strip, active }]}>
+            {active &&
+              (element ? (
+                <div
+                  aria-hidden="true"
+                  class="cells"
+                  style={`grid-template:repeat(${fineRows},1fr)/repeat(${fineCols},1fr)`}
+                >
+                  {Array.from({ length: fineRows * fineCols }, (_, k) => {
+                    const inRow = Math.floor(k / fineCols) === 1;
+                    const inCol = k % fineCols === 3;
+                    const hit =
+                      (name === "B" || inRow) && (name === "A" || inCol);
+                    return <span class:list={{ hit }} />;
+                  })}
+                </div>
+              ) : (
+                <Formula tex={symbol} />
+              ))}
+          </div>
+        );
+      })
+    }
+  </div>
+</div>
+<style>
+  .name {
+    text-align: center;
+    font:
+      italic 600 clamp(1rem, 3.3cqw, 1.35rem) Georgia,
+      serif;
+    color: var(--ink);
+    margin-bottom: 0.45em;
+  }
+  .blocks {
+    position: relative;
+    display: grid;
+    gap: 3px;
+    height: var(--height);
+  }
+  .axis {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 0.35em;
+    color: color-mix(in srgb, var(--foreground) 77%, var(--background));
+    font:
+      italic clamp(0.8rem, 2.6cqw, 1rem) Georgia,
+      serif;
+  }
+  .axis::before,
+  .axis::after {
+    content: "";
+    flex: 1;
+    background: color-mix(in srgb, var(--foreground) 30%, transparent);
+  }
+  .width {
+    inset: calc(100% + 0.5em) 0 auto;
+  }
+  .width::before,
+  .width::after {
+    height: 1px;
+  }
+  .height {
+    flex-direction: column;
+    inset: 0 auto 0 calc(100% + 0.5em);
+  }
+  .A .height {
+    inset: 0 calc(100% + 0.5em) 0 auto;
+  }
+  .height::before,
+  .height::after {
+    width: 1px;
+  }
+  .block {
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--foreground) 6%, var(--background));
+    border-radius: 3px;
+  }
+  .strip {
+    background: color-mix(in srgb, var(--ink) 11%, var(--background));
+  }
+  .active {
+    position: relative;
+    background: color-mix(in srgb, var(--ink) 21%, var(--background));
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+    font-size: clamp(0.74rem, 2.9cqw, 1.1rem);
+    line-height: 1.1;
+  }
+  .cells {
+    position: absolute;
+    inset: 1.5px;
+    display: grid;
+    gap: 1px;
+    background: var(--background);
+  }
+  .cells span {
+    background: color-mix(in srgb, var(--ink) 18%, var(--background));
+  }
+  .cells .hit {
+    background: var(--ink);
+  }
+  .B {
+    --height: var(--depth);
+  }
+  .A,
+  .C {
+    --height: var(--rows);
+  }
+  @container (max-width:400px) {
+    .blocks {
+      gap: 2px;
+    }
+  }
+</style>

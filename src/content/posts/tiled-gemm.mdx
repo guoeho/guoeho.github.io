@@ -1,0 +1,83 @@
+---
+title: 图解 Tiled GEMM
+pubDatetime: 2026-12-18T10:44:00+08:00
+author: guoenhui-tora
+ogImage: ./assets/tiled-gemm/cover.png
+description: 从 GPU 的并行计算和片上存储限制出发，图解矩阵乘法如何沿 M、N 划分输出，沿 K 分段累加。
+tags:
+  - gemm
+  - linear-algebra
+timezone: Asia/Shanghai
+hideEditPost: true
+hideToc: true
+---
+
+import Diagram from "./assets/tiled-gemm/Diagram.astro";
+
+GPU 执行大规模矩阵乘法（GEMM）时，可以把输出矩阵分成许多小块，交给不同的计算单元并行处理。AMD 把这类计算单元称为 CU（Compute Unit），NVIDIA 称为 SM（Streaming Multiprocessor）。
+
+计算单元可以把反复用到的数据暂存在 GPU 芯片内部，以便快速访问。由于**片上存储**容量有限，计算一个输出块时，通常需要分批读入数据，边算边累加。
+
+这就是分块矩阵乘法（Tiled GEMM）的基本思路。**沿 $M$、$N$ 切分，算的是不同位置的结果。沿 $K$ 切分，算的是同一结果的不同部分。**
+
+## 1. 沿 M、N 划分输出
+
+以 $C=AB$ 为例，三个矩阵的形状分别为
+
+$$
+\underbrace{A}_{M\times K}
+\times \underbrace{B}_{K\times N}
+= \underbrace{C}_{M\times N}
+$$
+
+先看 $C$ 中的一个元素 $c_{ij}$。它是 $A$ 的第 $i$ 行与 $B$ 的第 $j$ 列的点积。图中用深色标出了这个元素和它用到的一行、一列。
+
+<Diagram mode="output">从「单个元素」切换到「所在块」，观察浅色区域如何对应整个输出块。</Diagram>
+
+现在把 $C$ 划分成大小为 $B_M\times B_N$ 的输出块（Tile）。把元素 $c_{ij}$ 所在的块记作 $C_{pq}$，其中 $p$ 和 $q$ 分别是块的行号和列号。沿着橙色块向左看，取出 $A$ 中对应的 $B_M$ 行，记作 $A_p$。向上看，取出 $B$ 中对应的 $B_N$ 列，记作 $B_q$。
+
+将 $A_p$ 的每一行与 $B_q$ 的每一列分别做点积，就能得到块内所有的 $c_{ij}$。这些点积在 $A_pB_q$ 中的排列顺序与它们在 $C_{pq}$ 中完全一致，因此 **$C_{pq}=A_pB_q$**。
+
+**输入可以复用。** 在块内，$A_p$ 的一行可以用于计算 $B_N$ 个结果，$B_q$ 的一列可以用于计算 $B_M$ 个结果。相邻的输出块也有机会复用已经读入的数据。
+
+- 从 $C_{pq}$ 移到**右侧**的 $C_{p,q+1}$，两块共用 $A_p$，只需把 $B_q$ 换成 $B_{q+1}$。
+- 从 $C_{pq}$ 移到**下方**的 $C_{p+1,q}$，两块共用 $B_q$，只需把 $A_p$ 换成 $A_{p+1}$。
+
+**输出可以独立计算。** 每个块都能直接从 $A$ 和 $B$ 算出，无需等待其他块的结果。各个任务写入 $C$ 的区域互不重叠，因此可以并行执行。
+
+## 2. 沿 K 分段累加
+
+固定 $C_{pq}$ 后，$A_p$ 仍有 $K$ 列，$B_q$ 仍有 $K$ 行。为了复用输入，通常会把数据暂存在一组线程都能访问的**片上共享内存**中。AMD 称它为 [LDS（Local Data Share）](https://rocm.docs.amd.com/projects/HIP/en/latest/understand/programming_model.html)，NVIDIA 称为 [Shared Memory](https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/programming-model.html)。
+
+当 $K$ 很大时，共享内存可能放不下完整的 $A_p$ 和 $B_q$。我们可以沿 $K$ 分段，每次只取 $A_p$ 的 $B_K$ 列和 $B_q$ 的 $B_K$ 行。
+
+再看 $c_{ij}$ 的点积。每一项 $a_{ik}b_{kj}$ 中，$A$ 的列号和 $B$ 的行号都是 $k$。为了保留这种配对关系，**两个子矩阵要沿 $K$ 在相同的位置切分**。下图把 $K$ 分成三段，第 $t$ 段的两个输入块分别记为 $A_{pt}$ 和 $B_{tq}$。
+
+<Diagram mode="sum">蓝框向右移，绿框向下移。每一对输入块的乘积都累加到同一个橙色块。</Diagram>
+
+按图中的方式分块，$A_p B_q$ 可以展开成三个矩阵乘积之和。
+
+$$
+\begin{aligned}
+C_{pq} &= A_p B_q \\
+&= \begin{bmatrix} A_{p1} & A_{p2} & A_{p3} \end{bmatrix}
+\begin{bmatrix} B_{1q} \\ B_{2q} \\ B_{3q} \end{bmatrix} \\[5pt]
+&= A_{p1}B_{1q}+A_{p2}B_{2q}+A_{p3}B_{3q}.
+\end{aligned}
+$$
+
+每个乘积都和 $C_{pq}$ 一样大。取出这三个矩阵中与 $c_{ij}$ 对应的元素，得到的正是同一个点积分成三段后的部分和。把它们加起来，就还原了 $c_{ij}$。
+
+如果 $K$ 除以 $B_K$ 的余数是 $r>0$，最后一段的两个输入块就分别是 $B_M\times r$ 和 $r\times B_N$。这两个块相乘时，每个点积只需累加剩余的 $r$ 项，得到的部分和矩阵仍为 $B_M\times B_N$。
+
+## 3. 并行与归约
+
+沿 $K$ 以 $B_K$ 为步长切分，共有 $\lceil K/B_K\rceil$ 段。任意一个输出块都可以写成
+
+$$
+\boxed{C_{pq}=\sum_{t=1}^{\lceil K/B_K\rceil} A_{pt}B_{tq}}
+$$
+
+**$p$ 和 $q$ 决定输出的位置。** 不同的 $(p,q)$ 对应不同的输出块，可以交给多个计算单元并行处理。
+
+**$t$ 决定每个点积取哪一段。** 固定 $(p,q)$ 后，即使各段并行计算，最后仍要将它们的结果按对应位置相加。这一步就是沿 $K$ 维的**归约**。

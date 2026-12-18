@@ -1,0 +1,278 @@
+---
+import Formula from "./Formula.astro";
+import Matrix from "./Matrix.astro";
+interface Props {
+  mode: "output" | "sum";
+}
+const { mode } = Astro.props;
+const output = mode === "output";
+const options = output
+  ? ["单个元素", "所在块", "右侧块", "下方块"]
+  : ["第一段", "第二段", "第三段"];
+---
+
+<figure class="gemm not-prose" data-pagefind-ignore>
+  <fieldset style={`grid-template-columns:repeat(${options.length},1fr)`}>
+    <legend class="sr-only">{output ? "选择输出块" : "选择 K 维分段"}</legend>
+    {
+      options.map((option, n) => {
+        const element = output && n === 0;
+        const p = output && n === 3 ? 3 : 2;
+        const q = output && n === 2 ? 3 : 2;
+        const t = output ? undefined : n + 1;
+        const r = p === 2 ? "p" : "p+1";
+        const c = q === 2 ? "q" : "q+1";
+        const symbols = {
+          A: t ? "A_{p\\," + t + "}" : "A_{" + r + "}",
+          B: t ? "B_{" + t + "\\,q}" : "B_{" + c + "}",
+          C: p === 2 && q === 2 ? "C_{p\\,q}" : "C_{" + r + "," + c + "}",
+        };
+        const depth = t ? "B_K" : "K";
+        const sizes = {
+          A: "B_M \\times " + depth,
+          B: depth + " \\times B_N",
+          C: "B_M \\times B_N",
+        };
+        return (
+          <div class="step">
+            <label>
+              <input
+                type="radio"
+                name={`gemm-${mode}`}
+                class="sr-only"
+                checked={n === 0}
+              />
+              {option}
+            </label>
+            <div class="panel">
+              <div class="sizes">
+                {element ? (
+                  <Fragment>
+                    <div class="A">
+                      <Formula tex="A" />
+                      <span>
+                        第 <Formula tex="i" /> 行
+                      </span>
+                    </div>
+                    <div class="B">
+                      <Formula tex="B" />
+                      <span>
+                        第 <Formula tex="j" /> 列
+                      </span>
+                    </div>
+                    <div class="C">
+                      <Formula tex="C" />
+                      <span>
+                        元素 <Formula tex={"c_{i\\,j}"} />
+                      </span>
+                    </div>
+                  </Fragment>
+                ) : (
+                  (["A", "B", "C"] as const).map(name => (
+                    <div class={name}>
+                      <Formula tex={symbols[name]} />
+                      <span class="shape">
+                        <Formula tex={sizes[name]} />
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+              {(["B", "A", "C"] as const).map(name => (
+                <Matrix {name} {p} {q} {t} {element} symbol={symbols[name]} />
+              ))}
+              {element ? (
+                <div class="sum">
+                  <span class="C">
+                    <Formula tex={"c_{i\\,j}"} />
+                  </span>
+                  <Formula tex={"= \\sum_{k=1}^{K}"} />
+                  <span class="A">
+                    <Formula tex={"a_{i\\,k}"} />
+                  </span>
+                  <span class="B">
+                    <Formula tex={"b_{k\\,j}"} />
+                  </span>
+                </div>
+              ) : (
+                <div class="sum">
+                  <span class="C">
+                    <Formula tex={symbols.C} />
+                  </span>
+                  <Formula tex="=" />
+                  {!t ? (
+                    <Fragment>
+                      <span class="A">
+                        <Formula tex={symbols.A} />
+                      </span>
+                      <Formula tex={"\\times"} />
+                      <span class="B">
+                        <Formula tex={symbols.B} />
+                      </span>
+                    </Fragment>
+                  ) : (
+                    [1, 2, 3].map(segment => (
+                      <Fragment>
+                        {segment > 1 && <Formula tex="+" />}
+                        <span class:list={["term", { current: segment === t }]}>
+                          <Formula
+                            tex={
+                              "A_{p\\," +
+                              segment +
+                              "}\\,B_{" +
+                              segment +
+                              "\\,q}"
+                            }
+                          />
+                        </span>
+                      </Fragment>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })
+    }
+  </fieldset>
+  <figcaption><slot /></figcaption>
+</figure>
+<style>
+  .gemm {
+    color: var(--foreground);
+    --a: #185eb1;
+    --b: #00776c;
+    --c: #a84a0a;
+    container-type: inline-size;
+    margin: 2rem auto;
+    font-size: 0.9rem;
+  }
+  :global([data-theme="dark"]) .gemm {
+    --a: #8bc2ff;
+    --b: #67dfc6;
+    --c: #ffba79;
+  }
+  .gemm :global(.A) {
+    --ink: var(--a);
+  }
+  .gemm :global(.B) {
+    --ink: var(--b);
+  }
+  .gemm :global(.C) {
+    --ink: var(--c);
+  }
+  fieldset {
+    min-width: 0;
+    display: grid;
+    border: 1px solid var(--muted);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .step {
+    display: contents;
+  }
+  label {
+    grid-row: 1;
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    font-weight: 500;
+    font-size: clamp(0.8rem, 3cqw, 0.9rem);
+    background: color-mix(in srgb, var(--muted) 36%, var(--background));
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+  }
+  label:hover {
+    background: color-mix(in srgb, var(--muted) 70%, var(--background));
+  }
+  label:has(:checked) {
+    color: var(--a);
+    border-color: currentColor;
+    background: color-mix(in srgb, var(--a) 8%, var(--background));
+  }
+  label:has(:focus-visible) {
+    outline: 2px dashed var(--a);
+    outline-offset: -4px;
+  }
+  .panel {
+    --depth: min(29cqw, 11rem);
+    --rows: min(24cqw, 8.5rem);
+    grid-column: 1/-1;
+    grid-row: 2;
+    display: none;
+    grid-template-columns: var(--depth) min(41cqw, 16rem);
+    justify-content: center;
+    gap: 1.2rem min(9cqw, 4rem);
+    padding: 1.2rem 0 1.5rem;
+  }
+  .step:has(:checked) .panel {
+    display: grid;
+  }
+  .sizes,
+  .sum {
+    font-size: clamp(0.8rem, 2.8cqw, 1.08rem);
+    line-height: 1.2;
+  }
+  .sizes {
+    align-self: center;
+    display: grid;
+    gap: 0.6em;
+    padding-top: 1.9rem;
+  }
+  .sizes div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    color: var(--ink);
+  }
+  .sizes div > span {
+    font-size: 0.9em;
+  }
+  .sizes .C {
+    border-top: 1px solid var(--muted);
+    padding-top: 0.55em;
+  }
+  .sum {
+    grid-column: 1/-1;
+    display: flex;
+    gap: 0.55em;
+    align-items: baseline;
+    justify-content: center;
+    margin-top: 1.25rem;
+    min-height: 2.9em;
+    padding-top: 0.8em;
+    border-top: 1px solid var(--muted);
+  }
+  .sum > span:not(.current) {
+    color: var(
+      --ink,
+      color-mix(in srgb, var(--foreground) 65%, var(--background))
+    );
+  }
+  .sum .current {
+    border-bottom: 2px solid var(--a);
+  }
+  figcaption {
+    text-align: center;
+    font-size: 0.875rem;
+    line-height: 1.7;
+    margin-top: 0.8rem;
+  }
+  @container (max-width: 520px) {
+    .panel {
+      --depth: 33cqw;
+      --rows: 28cqw;
+      grid-template-columns: var(--depth) 45cqw;
+      gap: 0.9rem 5cqw;
+      padding: 1rem 0;
+    }
+    .sizes {
+      gap: 0.4em;
+    }
+    .sum {
+      gap: 0.28em;
+      font-size: clamp(0.7rem, 3.85cqw, 0.92rem);
+    }
+  }
+</style>
