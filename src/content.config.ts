@@ -6,7 +6,12 @@ import config from "@/config";
 export const BLOG_PATH = "src/content/posts";
 
 const posts = defineCollection({
-  loader: glob({ pattern: "**/[^_]*.{md,mdx}", base: `./${BLOG_PATH}` }),
+  loader: glob({
+    pattern: "**/[^_]*.{md,mdx}",
+    base: `./${BLOG_PATH}`,
+    // Avoid reusing cached formula HTML after a KaTeX stylesheet upgrade.
+    deferRender: true,
+  }),
   schema: ({ image }) =>
     z.object({
       author: z.string().default(config.site.author),
